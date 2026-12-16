@@ -1,0 +1,52 @@
+name: Vigilancia normativa diaria
+
+on:
+  schedule:
+    # 06:30 UTC = 07:30 hora peninsular en invierno (08:30 en verano).
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+    inputs:
+      fecha:
+        description: "Fecha del BOE (AAAAMMDD). Vacío = hoy"
+        required: false
+      accion:
+        description: "Qué ejecutar"
+        type: choice
+        default: informe
+        options:
+          - informe
+          - probar-gemini
+          - probar-correo
+          - informe-sin-correo
+
+permissions:
+  contents: read
+
+jobs:
+  vigilancia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Ejecutar
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          REPORT_TO: ${{ secrets.REPORT_TO }}
+          FECHA: ${{ inputs.fecha }}
+          ACCION: ${{ inputs.accion }}
+        run: |
+          ARGS=""
+          if [ -n "$FECHA" ]; then ARGS="--fecha $FECHA"; fi
+          case "$ACCION" in
+            probar-gemini) python vigilancia.py --probar-gemini ;;
+            probar-correo) python vigilancia.py --probar-correo ;;
+            informe-sin-correo) python vigilancia.py $ARGS --sin-correo ;;
+            *) python vigilancia.py $ARGS ;;
+          esac
