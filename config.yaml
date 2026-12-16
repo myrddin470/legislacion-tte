@@ -1,0 +1,129 @@
+# Configuración de la vigilancia normativa de transporte por carretera
+# Editable: añade o quita términos sin tocar el código.
+
+ambito_autonomico: "Castilla y León"
+
+fuentes:
+  boe:        {activa: true,  nivel: "estatal"}
+  doue:       {activa: true,  nivel: "europeo"}
+  bocyl:      {activa: true,  nivel: "autonomico"}
+  dgt:        {activa: true,  nivel: "estatal"}
+  ministerio_transportes: {activa: true, nivel: "estatal"}
+  comision_europea:       {activa: true, nivel: "europeo"}
+
+# Materias que pediste vigilar, con palabras clave para el primer filtro.
+materias:
+  transporte_publico_mercancias:
+    - "transporte público de mercancías"
+    - "transporte de mercancías por carretera"
+    - "transporte pesado"
+  transporte_publico_viajeros:
+    - "transporte público de viajeros"
+    - "transporte de viajeros por carretera"
+    - "transporte regular de uso general"
+    - "autobús"
+    - "VTC"
+    - "taxi"
+  transporte_privado_complementario:
+    - "transporte privado complementario"
+    - "transporte privado"
+  tacografo_tiempos:
+    - "tacógrafo"
+    - "tiempos de conducción"
+    - "tiempos de descanso"
+    - "tacógrafo inteligente"
+    - "561/2006"
+    - "165/2014"
+  autorizaciones:
+    - "autorización de transporte"
+    - "autorización de operador de transporte"
+    - "tarjeta de transporte"
+    - "honorabilidad"
+    - "capacitación profesional"
+    - "gestor de transporte"
+  inspeccion:
+    - "inspección del transporte"
+    - "inspección de transporte terrestre"
+    - "control en carretera"
+    - "inspección técnica de vehículos"
+  regimen_sancionador:
+    - "régimen sancionador"
+    - "infracciones y sanciones"
+    - "infracción en materia de transporte"
+    - "cuantía de las sanciones"
+  transporte_internacional:
+    - "transporte internacional"
+    - "cabotaje"
+    - "desplazamiento de trabajadores"
+    - "paquete de movilidad"
+    - "1072/2009"
+    - "1073/2009"
+  arrendamiento_vehiculos:
+    - "arrendamiento de vehículos"
+    - "alquiler de vehículos"
+    - "alquiler sin conductor"
+  conductores_y_empresas:
+    - "certificado de aptitud profesional"
+    - "CAP"
+    - "conductor profesional"
+    - "empresa de transporte"
+    - "transportista"
+  legislacion_europea:
+    - "transporte por carretera"
+    - "movilidad"
+    - "vehículos pesados"
+    - "peso y dimensiones"
+
+# Normas ancla: si una disposición modifica, cita o desarrolla alguna de estas,
+# sube su prioridad. LISTA INICIAL: debes revisarla y completarla tú.
+normas_ancla:
+  - "Ley 16/1987, de Ordenación de los Transportes Terrestres (LOTT)"
+  - "Real Decreto 1211/1990 (ROTT)"
+  - "Reglamento (CE) 561/2006"
+  - "Reglamento (UE) 165/2014"
+  - "Reglamento (CE) 1071/2009"
+  - "Reglamento (CE) 1072/2009"
+  - "Reglamento (CE) 1073/2009"
+  - "Directiva 2002/15/CE"
+  - "Directiva 2003/59/CE"
+  - "Reglamento (UE) 2020/1054 (Paquete de Movilidad)"
+  - "Reglamento (UE) 2020/1055 (Paquete de Movilidad)"
+  - "Directiva (UE) 2020/1057"
+
+# Valor jurídico: el agente debe etiquetar cada elemento y NO tratarlos igual.
+tipos_juridicos:
+  - nombre: "Norma con rango de ley"
+    vinculante: true
+  - nombre: "Reglamento / Real Decreto"
+    vinculante: true
+  - nombre: "Orden ministerial"
+    vinculante: true
+  - nombre: "Reglamento UE"
+    vinculante: true
+    nota: "Directamente aplicable"
+  - nombre: "Directiva UE"
+    vinculante: true
+    nota: "Requiere transposición; no obliga directamente a particulares hasta entonces"
+  - nombre: "Norma autonómica (CyL)"
+    vinculante: true
+  - nombre: "Resolución administrativa"
+    vinculante: true
+    nota: "Depende de su contenido y destinatarios"
+  - nombre: "Instrucción administrativa"
+    vinculante: false
+    nota: "Orienta a la propia Administración; no crea obligaciones directas para el administrado"
+  - nombre: "Comunicación"
+    vinculante: false
+  - nombre: "Noticia"
+    vinculante: false
+
+# Palabras que descartan falsos positivos (ajustar con el uso).
+exclusiones:
+  - "transporte ferroviario"
+  - "transporte aéreo"
+  - "transporte marítimo"
+
+informe:
+  hora_envio: "07:30"
+  zona_horaria: "Europe/Madrid"
+  enviar_si_no_hay_novedades: true   # correo corto "Sin novedades relevantes"

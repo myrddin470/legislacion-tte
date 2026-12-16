@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+*.json.key
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+data/
+informes/
+node_modules/
+.venv/
