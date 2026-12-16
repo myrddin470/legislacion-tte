@@ -272,7 +272,7 @@ def llamar_gemini(prompt, cfg, como_json=True):
     from google.genai import types
 
     cliente = _cliente_gemini()
-    modelo = (cfg.get("ia") or {}).get("modelo", "gemini-2.5-flash")
+    modelo = (cfg.get("ia") or {}).get("modelo", "gemini-3.5-flash-lite")
     conf = types.GenerateContentConfig(
         temperature=0.2, response_mime_type="application/json" if como_json else "text/plain"
     )
@@ -480,7 +480,7 @@ def generar(fecha, cfg, maximo):
 
 
 def probar_gemini(cfg):
-    modelo = (cfg.get("ia") or {}).get("modelo", "gemini-2.5-flash")
+    modelo = (cfg.get("ia") or {}).get("modelo", "gemini-3.5-flash-lite")
     print(f"Probando Gemini con el modelo «{modelo}»...")
     try:
         print("Respuesta:", llamar_gemini("Responde solo con la palabra: OK", cfg, como_json=False))
@@ -488,7 +488,8 @@ def probar_gemini(cfg):
     except Exception as e:
         print(f"✘ Fallo: {e}")
         try:
-            nombres = [m.name for m in _cliente_gemini().models.list() if "gemini" in m.name]
+            cliente = _cliente_gemini()  # se guarda en una variable para que no se cierre
+            nombres = [m.name for m in cliente.models.list() if "gemini" in m.name]
             print("Modelos disponibles con tu clave (cambia 'ia.modelo' en config.yaml):")
             print("\n".join(nombres[:40]))
         except Exception as e2:

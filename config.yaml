@@ -132,5 +132,5 @@ informe:
 # Si "--probar-gemini" dice que el modelo no existe, cambia el nombre por uno
 # de los que te liste (suele haber uno "flash" gratuito).
 ia:
-  modelo: "gemini-2.5-flash"
+  modelo: "gemini-3.5-flash-lite"
   maximo_analisis_diario: 12   # tope para no agotar la cuota gratuita
