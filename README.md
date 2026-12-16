@@ -10,7 +10,7 @@ Coste: **0 €** (GitHub público + Firebase Spark + Gemini gratuito + Gmail).
 ## Estado por fases
 
 - [x] Fase 0: esqueleto del proyecto y configuración
-- [ ] Fase 1: conector BOE + filtro + clasificación jurídica + informe por correo
+- [~] Fase 1 (pendiente de primera ejecución real): conector BOE + filtro + clasificación jurídica + informe por correo
 - [ ] Fase 2: Firestore + web (Novedades e Histórico)
 - [ ] Fase 3: comparador de textos (módulo Análisis)
 - [ ] Fase 4: DOUE, BOCYL, Ministerio, DGT, Comisión Europea
@@ -59,11 +59,11 @@ En *Settings > Secrets and variables > Actions > New repository secret* crea:
 ## Estructura prevista
 
 ```
-config.yaml            Materias, normas ancla y tipos jurídicos (editable)
+config.yaml            Materias, normas ancla, tipos jurídicos y modelo de IA (editable)
 requirements.txt       Dependencias de Python
-agent/                 Código del agente (Fase 1 en adelante)
+vigilancia.py          Agente (Fase 1: BOE)
+.github/workflows/vigilancia.yml   Ejecución diaria y manual (se sube a esa carpeta)
 web/                   Página web (Fase 2 en adelante)
-.github/workflows/     Ejecución diaria programada
 ```
 
 ## Aviso

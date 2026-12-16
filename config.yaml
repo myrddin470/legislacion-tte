@@ -127,3 +127,10 @@ informe:
   hora_envio: "07:30"
   zona_horaria: "Europe/Madrid"
   enviar_si_no_hay_novedades: true   # correo corto "Sin novedades relevantes"
+
+# Inteligencia artificial (Gemini, nivel gratuito).
+# Si "--probar-gemini" dice que el modelo no existe, cambia el nombre por uno
+# de los que te liste (suele haber uno "flash" gratuito).
+ia:
+  modelo: "gemini-2.5-flash"
+  maximo_analisis_diario: 12   # tope para no agotar la cuota gratuita
