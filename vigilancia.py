@@ -269,32 +269,54 @@ Devuelve SOLO un JSON con estas claves:
 
 def _cliente_gemini():
     from google import genai  # import diferido: no hace falta para las pruebas sin IA
+    from google.genai import types
 
     clave = os.environ.get("GEMINI_API_KEY", "").strip()
     if not clave:
         raise RuntimeError("Falta el secreto GEMINI_API_KEY")
-    return genai.Client(api_key=clave)
+    return genai.Client(api_key=clave, http_options=types.HttpOptions(timeout=180_000))
+
+
+def _es_temporal(e):
+    """Errores que merece la pena reintentar: saturación, cuota por minuto, fallos del servidor."""
+    msg = f"{type(e).__name__} {e}"
+    codigo = getattr(e, "code", None)
+    if type(e).__name__ == "ServerError" or codigo in (429, 500, 502, 503, 504):
+        return True
+    return any(c in msg for c in ("429", "500", "502", "503", "504", "RESOURCE_EXHAUSTED",
+                                  "UNAVAILABLE", "INTERNAL", "DEADLINE", "overloaded", "Timeout", "timed out"))
 
 
 def llamar_gemini(prompt, cfg, como_json=True):
+    """Prueba el modelo principal con reintentos y, si sigue fallando, el de respaldo."""
     from google.genai import types
 
     cliente = _cliente_gemini()
-    modelo = (cfg.get("ia") or {}).get("modelo", "gemini-3.5-flash-lite")
+    ia = cfg.get("ia") or {}
+    modelos = [ia.get("modelo", "gemini-3.5-flash-lite")]
+    if ia.get("modelo_respaldo"):
+        modelos.append(ia["modelo_respaldo"])
     conf = types.GenerateContentConfig(
         temperature=0.2, response_mime_type="application/json" if como_json else "text/plain"
     )
-    for intento in range(4):
-        try:
-            resp = cliente.models.generate_content(model=modelo, contents=prompt, config=conf)
-            return resp.text
-        except Exception as e:  # límites de cuota o saturación: reintentar con espera
-            msg = str(e)
-            temporal = any(c in msg for c in ("429", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE"))
-            if temporal and intento < 3:
-                time.sleep(25 * (intento + 1))
-                continue
-            raise
+    ultimo = None
+    for modelo in modelos:
+        for intento in range(5):
+            try:
+                resp = cliente.models.generate_content(model=modelo, contents=prompt, config=conf)
+                if resp.text:
+                    return resp.text
+                raise RuntimeError("Respuesta vacía de Gemini")
+            except Exception as e:
+                ultimo = e
+                if _es_temporal(e) and intento < 4:
+                    espera = 20 * (intento + 1)
+                    print(f"[aviso] Gemini ({modelo}) falló: {str(e)[:160]} — reintento en {espera}s", file=sys.stderr)
+                    time.sleep(espera)
+                    continue
+                print(f"[aviso] Gemini ({modelo}) descartado: {str(e)[:300]}", file=sys.stderr)
+                break
+    raise ultimo
 
 
 def parsear_json(texto):
@@ -548,7 +570,7 @@ def generar(fecha, cfg, maximo, db=None):
             it["analisis"] = analizar(it, texto, trunc, cfg)
             time.sleep(6)  # respeta el límite por minuto del nivel gratuito
         except Exception as e:
-            it["analisis"], it["error"] = None, f"{type(e).__name__}"
+            it["analisis"], it["error"] = None, f"{type(e).__name__}: {str(e)[:160]}"
             print(f"[aviso] No se pudo analizar {it['id']}: {e}", file=sys.stderr)
     sin_analizar = candidatos[maximo:]
 
@@ -629,6 +651,13 @@ def probar_gemini(cfg):
     try:
         print("Respuesta:", llamar_gemini("Responde solo con la palabra: OK", cfg, como_json=False))
         print("✔ La clave de Gemini funciona.")
+        try:
+            cliente = _cliente_gemini()
+            nombres = sorted(m.name for m in cliente.models.list() if "gemini" in m.name)
+            print("Modelos Gemini visibles con tu clave (para 'modelo_respaldo' en config.yaml):")
+            print("\n".join(nombres[:50]))
+        except Exception as e2:
+            print(f"(No se pudo listar modelos: {e2})")
     except Exception as e:
         print(f"✘ Fallo: {e}")
         try:
