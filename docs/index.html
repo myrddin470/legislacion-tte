@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vigilancia normativa de transporte</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1d2430;--mut:#5d6878;--line:#dde3ec;--azul:#1a3d6d;--azul2:#e9f0f9;
+--alta:#b3261e;--media:#b26a00;--baja:#2e7d32;--nin:#6b7685;--ok:#2e7d32;--no:#b26a00}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e6eaf0;--mut:#9aa6b6;--line:#2c3541;--azul:#7fb0ee;--azul2:#1f2b3b;
+--alta:#ff8a80;--media:#ffb74d;--baja:#81c784;--nin:#9aa6b6;--ok:#81c784;--no:#ffb74d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top{max-width:1000px;margin:auto;padding:10px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:17px;margin:0;color:var(--azul)}
+nav{max-width:1000px;margin:auto;padding:0 8px;display:flex;gap:2px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--azul);border-color:var(--azul);font-weight:600}
+main{max-width:1000px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:10px}
+.card.click{cursor:pointer}.card.click:hover{border-color:var(--azul)}
+.card h3{margin:4px 0 6px;font-size:15px}
+.meta{color:var(--mut);font-size:13px}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid currentColor;margin-right:4px}
+.b-alta{color:var(--alta)}.b-media{color:var(--media)}.b-baja{color:var(--baja)}.b-ninguna,.b-sin_analizar{color:var(--nin)}
+.b-vin{color:var(--ok)}.b-nov{color:var(--no)}.b-tipo{color:var(--azul)}
+.dia{font-size:13px;font-weight:600;color:var(--mut);margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input,select,button.btn{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+input[type=search]{flex:1;min-width:200px}
+button.btn{cursor:pointer}button.btn.pri{background:var(--azul);color:var(--card);border-color:var(--azul)}
+.vacio{color:var(--mut);text-align:center;padding:30px 10px}
+.aviso{background:var(--azul2);border-radius:6px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.err{color:var(--alta)}
+#login{max-width:340px;margin:12vh auto;padding:0 16px}#login input{width:100%;margin:6px 0}
+dialog{width:min(820px,96vw);max-height:92vh;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px 20px;overflow:auto;max-height:90vh}
+.dlg h4{margin:16px 0 4px;color:var(--azul);font-size:14px}.dlg ul{margin:4px 0;padding-left:20px}
+.cerrar{float:right}
+.hidden{display:none!important}
+.pie{color:var(--mut);font-size:12px;text-align:center;padding:20px 16px 40px}
+</style>
+</head>
+<body>
+
+<section id="login" class="hidden">
+  <h1>Vigilancia normativa</h1>
+  <p class="meta">Acceso privado.</p>
+  <form id="f-login">
+    <input id="email" type="email" placeholder="Correo" autocomplete="username" required>
+    <input id="pass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+    <button class="btn pri" style="width:100%;margin-top:6px">Entrar</button>
+    <p id="login-err" class="err"></p>
+  </form>
+</section>
+
+<div id="app" class="hidden">
+<header>
+  <div class="top"><h1>Vigilancia normativa de transporte</h1>
+    <div><span class="meta" id="quien"></span> <button class="btn" id="salir">Salir</button></div></div>
+  <nav role="tablist">
+    <button role="tab" data-m="novedades" aria-selected="true">Novedades normativas</button>
+    <button role="tab" data-m="analisis" aria-selected="false">Análisis normativo</button>
+    <button role="tab" data-m="historico" aria-selected="false">Histórico</button>
+    <button role="tab" data-m="consultar" aria-selected="false">Consultar al agente</button>
+  </nav>
+</header>
+<main>
+  <div id="estado" class="meta"></div>
+
+  <section id="m-novedades">
+    <div class="aviso">Últimas disposiciones con posible repercusión. Solo el texto publicado en el diario oficial tiene valor jurídico; el análisis es una ayuda generada con IA.</div>
+    <div id="l-novedades"></div>
+  </section>
+
+  <section id="m-analisis" class="hidden">
+    <div class="aviso">Disposiciones que modifican, derogan o sustituyen otras normas, o que exigen revisar procedimientos de inspección. La comparación automática con el texto anterior llegará en la Fase 3.</div>
+    <div id="l-analisis"></div>
+  </section>
+
+  <section id="m-historico" class="hidden">
+    <div class="filtros">
+      <input type="search" id="q" placeholder="Buscar en título, resumen y organismo…">
+      <select id="f-rel"><option value="">Toda relevancia</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option><option value="ninguna">Ninguna</option><option value="sin_analizar">Sin analizar</option></select>
+      <select id="f-tipo"><option value="">Todo tipo jurídico</option></select>
+      <select id="f-vin"><option value="">Vinculante o no</option><option value="si">Vinculante</option><option value="no">NO vinculante</option></select>
+      <input type="date" id="f-desde" title="Desde"><input type="date" id="f-hasta" title="Hasta">
+      <button class="btn" id="csv">Exportar CSV</button>
+    </div>
+    <div id="n-hist" class="meta" style="margin-bottom:8px"></div>
+    <div id="l-historico"></div>
+  </section>
+
+  <section id="m-consultar" class="hidden">
+    <div class="card"><h3>Consultar al agente</h3>
+      <p>Este módulo llegará en la <b>Fase 5</b>: podrás preguntar sobre normativa de transporte y el agente responderá apoyándose en tu histórico, citando las disposiciones.</p></div>
+  </section>
+</main>
+<p class="pie">Ayuda a la vigilancia normativa generada con IA. No sustituye al criterio profesional.</p>
+</div>
+
+<dialog id="dlg"><div class="dlg"><button class="btn cerrar" id="cerrar">Cerrar</button><div id="dlg-cont"></div></div></dialog>
+
+<script type="module">
+import { firebaseConfig } from "./config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (s, r = document) => r.querySelector(s);
+// Todo lo que viene de la base de datos (BOE, IA) se escapa antes de pintarse.
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = (u) => /^https:\/\//i.test(u || "") ? esc(u) : "#";
+const fmtFecha = (iso) => iso ? iso.split("-").reverse().join("/") : "";
+const lista = (a) => Array.isArray(a) && a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "No consta en el texto";
+const REL = { alta: "Alta", media: "Media", baja: "Baja", ninguna: "Ninguna", sin_analizar: "Sin analizar" };
+const ORD = { alta: 0, media: 1, baja: 2, sin_analizar: 3, ninguna: 4 };
+
+let DATOS = [];
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+onAuthStateChanged(auth, (u) => {
+  $("#login").classList.toggle("hidden", !!u);
+  $("#app").classList.toggle("hidden", !u);
+  if (u) { $("#quien").textContent = u.email; cargar(); }
+});
+$("#f-login").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("#login-err").textContent = "";
+  try { await signInWithEmailAndPassword(auth, $("#email").value.trim(), $("#pass").value); }
+  catch { $("#login-err").textContent = "Correo o contraseña incorrectos."; }
+});
+$("#salir").onclick = () => signOut(auth);
+
+async function cargar() {
+  $("#estado").textContent = "Cargando…";
+  try {
+    const snap = await getDocs(query(collection(db, "disposiciones"), orderBy("fecha", "desc"), limit(1000)));
+    DATOS = snap.docs.map(d => d.data());
+    $("#estado").textContent = DATOS.length ? "" : "Todavía no hay datos. Se llenará con la primera ejecución del agente.";
+    const tipos = [...new Set(DATOS.map(d => d.tipo).filter(Boolean))].sort();
+    $("#f-tipo").innerHTML = '<option value="">Todo tipo jurídico</option>' + tipos.map(t => `<option>${esc(t)}</option>`).join("");
+    pintar();
+  } catch (e) {
+    $("#estado").innerHTML = `<span class="err">No se pudieron cargar los datos (${esc(e.code || e.message)}). Comprueba las reglas de Firestore y que has iniciado sesión con tu cuenta.</span>`;
+  }
+}
+
+function tarjeta(d) {
+  const r = d.relevancia || "sin_analizar";
+  return `<div class="card click" data-id="${esc(d.id)}" tabindex="0">
+    <span class="badge b-${esc(r)}">Relevancia ${esc(REL[r] || r)}</span>
+    <span class="badge b-tipo">${esc(d.tipo)}</span>
+    <span class="badge ${d.vinculante ? "b-vin" : "b-nov"}">${d.vinculante ? "Vinculante" : "NO vinculante"}</span>
+    <h3>${esc(d.titulo)}</h3>
+    <div class="meta">${esc(d.departamento)} · ${esc(d.fuente)} · ${fmtFecha(d.fecha)} · ${esc(d.id)}</div>
+    ${d.analisis?.resumen ? `<p style="margin:8px 0 0">${esc(d.analisis.resumen)}</p>` : ""}
+  </div>`;
+}
+function agrupar(arr) {
+  let out = "", dia = "";
+  for (const d of arr) {
+    if (d.fecha !== dia) { dia = d.fecha; out += `<div class="dia">${fmtFecha(dia)}</div>`; }
+    out += tarjeta(d);
+  }
+  return out || '<div class="vacio">Sin resultados.</div>';
+}
+
+function pintar() {
+  const nov = DATOS.filter(d => d.relevancia !== "ninguna").slice(0, 60);
+  $("#l-novedades").innerHTML = agrupar(nov);
+  const ana = DATOS.filter(d => d.analisis && ((d.analisis.normativa_modificada || []).length || d.analisis.adaptar_procedimientos_inspeccion));
+  $("#l-analisis").innerHTML = agrupar(ana);
+  filtrarHistorico();
+}
+
+function filtrarHistorico() {
+  const q = $("#q").value.trim().toLowerCase(), rel = $("#f-rel").value, tipo = $("#f-tipo").value,
+        vin = $("#f-vin").value, desde = $("#f-desde").value, hasta = $("#f-hasta").value;
+  const res = DATOS.filter(d => {
+    if (rel && d.relevancia !== rel) return false;
+    if (tipo && d.tipo !== tipo) return false;
+    if (vin && (vin === "si") !== !!d.vinculante) return false;
+    if (desde && d.fecha < desde) return false;
+    if (hasta && d.fecha > hasta) return false;
+    if (q) {
+      const t = [d.titulo, d.departamento, d.id, d.analisis?.resumen, d.analisis?.a_quien_afecta].join(" ").toLowerCase();
+      if (!q.split(/\s+/).every(p => t.includes(p))) return false;
+    }
+    return true;
+  });
+  $("#n-hist").textContent = `${res.length} disposición(es)`;
+  $("#l-historico").innerHTML = agrupar(res.slice(0, 300));
+  if (res.length > 300) $("#l-historico").insertAdjacentHTML("beforeend", '<div class="vacio">Mostrando las 300 más recientes: afina los filtros.</div>');
+  filtrarHistorico.ultimo = res;
+}
+["q", "f-rel", "f-tipo", "f-vin", "f-desde", "f-hasta"].forEach(id => $("#" + id).addEventListener("input", filtrarHistorico));
+
+function detalle(d) {
+  const a = d.analisis, r = d.relevancia || "sin_analizar";
+  let h = `<h3 style="margin:0 60px 6px 0">${esc(d.titulo)}</h3>
+   <p><span class="badge b-tipo">${esc(d.tipo)}</span>
+   <span class="badge ${d.vinculante ? "b-vin" : "b-nov"}">${d.vinculante ? "Vinculante" : "NO vinculante"}</span>
+   <span class="badge b-${esc(r)}">Relevancia ${esc(REL[r] || r)}</span></p>
+   ${d.nota ? `<p class="meta"><i>${esc(d.nota)}</i></p>` : ""}
+   ${d.truncado ? '<p class="meta" style="color:var(--media)">⚠ Texto muy largo: la IA no analizó la parte central. Verifica en el texto oficial.</p>' : ""}
+   <h4>1. Disposición</h4><p>${esc(d.departamento)} · ${esc(d.fuente)} (${esc(d.id)}) · ${fmtFecha(d.fecha)}</p>`;
+  if (a) {
+    h += `<h4>2. Resumen</h4><p>${esc(a.resumen)}</p>
+    <h4>3. Repercusión profesional</h4><ul>
+      <li><b>A quién afecta:</b> ${esc(a.a_quien_afecta)}</li>
+      <li><b>Obligaciones:</b> ${lista(a.obligaciones)}</li>
+      <li><b>Desde cuándo:</b> ${esc(a.desde_cuando)}</li>
+      <li><b>Actuaciones en una inspección:</b> ${lista(a.actuaciones_inspeccion)}</li></ul>
+    <h4>4. Normativa modificada</h4>`;
+    const nm = a.normativa_modificada || [];
+    h += nm.length ? `<ul>${nm.map(n => `<li><b>${esc(n.norma)}</b>${n.efecto ? ` (${esc(n.efecto)})` : ""}${n.articulo ? ` — ${esc(n.articulo)}` : ""}<br>Nueva redacción: ${esc(n.nueva_redaccion)}<br>Redacción anterior: ${esc(n.redaccion_anterior)}</li>`).join("")}</ul>` : "<p>No consta en el texto que modifique otras normas.</p>";
+    h += `<h4>5. Valoración</h4><ul>
+      <li><b>Relevancia:</b> ${esc(String(a.relevancia).toUpperCase())}</li>
+      <li><b>Aplicación:</b> ${esc(a.aplicacion)}</li>
+      <li><b>Adaptar procedimientos de inspección:</b> ${a.adaptar_procedimientos_inspeccion ? "Sí" : "No"}</li>
+      <li><b>Motivo:</b> ${esc(a.motivo_valoracion)}</li></ul>`;
+  } else {
+    h += `<p class="err">No se pudo analizar con IA${d.error ? ` (${esc(d.error)})` : ""}. Revisa el texto oficial.</p>`;
+  }
+  h += `<h4>6. Documentación oficial</h4><p><a href="${safeUrl(d.url_html)}" target="_blank" rel="noopener noreferrer">Texto en el BOE</a>${d.url_pdf ? ` · <a href="${safeUrl(d.url_pdf)}" target="_blank" rel="noopener noreferrer">PDF oficial</a>` : ""}</p>
+  <p class="meta">Detectada por: ${esc((d.motivos || []).join("; "))}</p>`;
+  return h;
+}
+document.addEventListener("click", (e) => {
+  const c = e.target.closest(".card.click"); if (!c) return;
+  const d = DATOS.find(x => x.id === c.dataset.id); if (!d) return;
+  $("#dlg-cont").innerHTML = detalle(d); $("#dlg").showModal();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("click")) e.target.click(); });
+$("#cerrar").onclick = () => $("#dlg").close();
+$("#dlg").addEventListener("click", (e) => { if (e.target.id === "dlg") $("#dlg").close(); });
+
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", x === b));
+  ["novedades", "analisis", "historico", "consultar"].forEach(m => $("#m-" + m).classList.toggle("hidden", m !== b.dataset.m));
+});
+
+$("#csv").onclick = () => {
+  const filas = (filtrarHistorico.ultimo || []).map(d => [d.fecha, d.id, d.tipo, d.vinculante ? "Vinculante" : "No vinculante", d.relevancia, d.departamento, d.titulo, d.analisis?.resumen || "", d.url_html]);
+  // Las celdas que empiezan por = + - @ se neutralizan para que Excel no las ejecute como fórmula.
+  const cel = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const csv = "\ufeff" + [["Fecha", "Id", "Tipo", "Vinculante", "Relevancia", "Organismo", "Titulo", "Resumen", "Enlace"], ...filas].map(f => f.map(cel).join(";")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "historico_normativa.csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
