@@ -9,6 +9,13 @@ on:
       fecha:
         description: "Fecha del BOE (AAAAMMDD). Vacío = hoy"
         required: false
+      dias:
+        description: "Solo para 'diagnostico': cuántos días hacia atrás (por defecto 30)"
+        required: false
+      forzar:
+        description: "Reenviar el correo aunque ya se enviara ese día (true/false)"
+        type: boolean
+        default: false
       accion:
         description: "Qué ejecutar"
         type: choice
@@ -18,6 +25,7 @@ on:
           - probar-gemini
           - probar-correo
           - informe-sin-correo
+          - diagnostico
 
 permissions:
   contents: read
@@ -39,12 +47,20 @@ jobs:
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           REPORT_TO: ${{ secrets.REPORT_TO }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FORZAR: ${{ inputs.forzar }}
           FECHA: ${{ inputs.fecha }}
           ACCION: ${{ inputs.accion }}
+          DIAS: ${{ inputs.dias }}
+        shell: bash
         run: |
           ARGS=""
-          if [ -n "$FECHA" ]; then ARGS="--fecha $FECHA"; fi
+          if [[ "$FECHA" =~ ^[0-9]{8}$ ]]; then ARGS="--fecha $FECHA"; fi
+          if [ "$FORZAR" = "true" ]; then ARGS="$ARGS --forzar"; fi
+          if ! [[ "$DIAS" =~ ^[0-9]+$ ]]; then DIAS=30; fi
           case "$ACCION" in
+            diagnostico) python vigilancia.py --diagnostico "$DIAS" ;;
             probar-gemini) python vigilancia.py --probar-gemini ;;
             probar-correo) python vigilancia.py --probar-correo ;;
             informe-sin-correo) python vigilancia.py $ARGS --sin-correo ;;
