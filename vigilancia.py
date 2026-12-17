@@ -445,9 +445,78 @@ def enviar_correo(asunto, html, texto):
 
 
 # ----------------------------------------------------------------------------
+# 8. Base de datos (Firestore, plan gratuito)
+# ----------------------------------------------------------------------------
+def init_db():
+    """Conecta con Firestore. Si falla, el agente sigue funcionando sin histórico."""
+    cred = os.environ.get("FIREBASE_SERVICE_ACCOUNT", "").strip()
+    if not cred:
+        print("[aviso] Sin FIREBASE_SERVICE_ACCOUNT: no se guardará el histórico.", file=sys.stderr)
+        return None
+    try:
+        import firebase_admin
+        from firebase_admin import credentials, firestore
+
+        if not firebase_admin._apps:
+            opciones = {}
+            if os.environ.get("FIREBASE_PROJECT_ID", "").strip():
+                opciones["projectId"] = os.environ["FIREBASE_PROJECT_ID"].strip()
+            firebase_admin.initialize_app(credentials.Certificate(json.loads(cred)), opciones)
+        return firestore.client()
+    except Exception as e:
+        print(f"[aviso] No se pudo conectar con Firestore ({type(e).__name__}): {e}", file=sys.stderr)
+        return None
+
+
+def leer_doc(db, coleccion, doc_id):
+    if db is None:
+        return None
+    try:
+        d = db.collection(coleccion).document(doc_id).get()
+        return d.to_dict() if d.exists else None
+    except Exception as e:
+        print(f"[aviso] No se pudo leer {coleccion}/{doc_id}: {e}", file=sys.stderr)
+        return None
+
+
+def guardar_doc(db, coleccion, doc_id, datos):
+    if db is None:
+        return
+    try:
+        from firebase_admin import firestore
+
+        datos = {**datos, "actualizado": firestore.SERVER_TIMESTAMP}
+        db.collection(coleccion).document(doc_id).set(datos, merge=True)
+    except Exception as e:
+        print(f"[aviso] No se pudo guardar {coleccion}/{doc_id}: {e}", file=sys.stderr)
+
+
+def guardar_disposicion(db, it, fecha_iso):
+    a = it.get("analisis")
+    guardar_doc(db, "disposiciones", it["id"], {
+        "id": it["id"],
+        "fuente": "BOE",
+        "fecha": fecha_iso,
+        "titulo": it["titulo"],
+        "departamento": it["departamento"],
+        "seccion": it["seccion"],
+        "tipo": it["tipo"],
+        "vinculante": it["vinculante"],
+        "nota": it.get("nota", ""),
+        "motivos": it.get("motivos", []),
+        "url_html": it["url_html"],
+        "url_pdf": it.get("url_pdf") or "",
+        "truncado": bool(it.get("truncado", False)),
+        "analisis": a,
+        "relevancia": a["relevancia"] if a else "sin_analizar",
+        "error": it.get("error", ""),
+    })
+
+
+# ----------------------------------------------------------------------------
 # Orquestación
 # ----------------------------------------------------------------------------
-def generar(fecha, cfg, maximo):
+def generar(fecha, cfg, maximo, db=None):
     """Devuelve (relevantes, otras, resumen_dia)."""
     fecha_leg = datetime.strptime(fecha, "%Y%m%d").strftime("%d/%m/%Y")
     datos = obtener_sumario(fecha)
@@ -469,6 +538,11 @@ def generar(fecha, cfg, maximo):
     for it in analizados:
         try:
             it["fecha"] = fecha_leg
+            previo = leer_doc(db, "disposiciones", it["id"])
+            if previo and previo.get("analisis"):  # ya analizada antes: no gastar cuota de IA
+                it["analisis"] = previo["analisis"]
+                it["truncado"] = bool(previo.get("truncado", False))
+                continue
             texto, trunc = descargar_texto(it["url_html"])
             it["truncado"] = trunc
             it["analisis"] = analizar(it, texto, trunc, cfg)
@@ -571,6 +645,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fecha", help="AAAAMMDD (por defecto, hoy)")
     ap.add_argument("--sin-correo", action="store_true")
+    ap.add_argument("--forzar", action="store_true", help="reenviar el correo aunque ya se enviara ese día")
     ap.add_argument("--diagnostico", type=int, metavar="DIAS",
                     help="repasa los últimos DIAS días sin IA ni correo")
     ap.add_argument("--probar-gemini", action="store_true")
@@ -593,7 +668,11 @@ def main():
     maximo = int((cfg.get("ia") or {}).get("maximo_analisis_diario", 12))
 
     try:
-        relevantes, otras, resumen = generar(fecha, cfg, maximo)
+        db = init_db()
+        relevantes, otras, resumen = generar(fecha, cfg, maximo, db)
+        fecha_iso = datetime.strptime(fecha, "%Y%m%d").strftime("%Y-%m-%d")
+        for it in relevantes + otras:
+            guardar_disposicion(db, it, fecha_iso)
         html, texto = construir_informe(fecha_legible, relevantes, otras, resumen)
         os.makedirs("informes", exist_ok=True)
         with open(f"informes/informe_{fecha}.html", "w", encoding="utf-8") as f:
@@ -601,11 +680,21 @@ def main():
         hay_novedades = bool(relevantes)
         enviar = (not args.sin_correo) and (
             hay_novedades or cfg.get("informe", {}).get("enviar_si_no_hay_novedades", True))
+        previo_inf = leer_doc(db, "informes", fecha_iso)
+        if enviar and previo_inf and previo_inf.get("enviado") and not args.forzar:
+            print(f"Ya se envió el informe de {fecha_legible}; no se repite (usa --forzar para reenviarlo).")
+            enviar = False
         if enviar:
             asunto = (f"Informe de vigilancia normativa {fecha_legible}"
                       + (f" — {len(relevantes)} novedad(es)" if hay_novedades else " — sin novedades relevantes"))
             enviar_correo(asunto, html, texto)
             print("✔ Informe enviado por correo.")
+        guardar_doc(db, "informes", fecha_iso, {
+            "fecha": fecha_iso, "resumen": resumen,
+            "total_relevantes": len(relevantes), "total_otras": len(otras),
+            "ids": [d["id"] for d in relevantes + otras],
+            "enviado": bool(enviar) or bool(previo_inf and previo_inf.get("enviado")),
+        })
         print(resumen)
     except Exception as e:
         print(f"✘ Error: {type(e).__name__}: {e}", file=sys.stderr)

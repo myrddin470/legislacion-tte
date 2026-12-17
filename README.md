@@ -11,7 +11,7 @@ Coste: **0 €** (GitHub público + Firebase Spark + Gemini gratuito + Gmail).
 
 - [x] Fase 0: esqueleto del proyecto y configuración
 - [~] Fase 1 (pendiente de primera ejecución real): conector BOE + filtro + clasificación jurídica + informe por correo
-- [ ] Fase 2: Firestore + web (Novedades e Histórico)
+- [~] Fase 2 (pendiente de publicar): Firestore + web (Novedades, Análisis básico e Histórico)
 - [ ] Fase 3: comparador de textos (módulo Análisis)
 - [ ] Fase 4: DOUE, BOCYL, Ministerio, DGT, Comisión Europea
 - [ ] Fase 5: chat "Consultar al agente"
@@ -63,7 +63,8 @@ config.yaml            Materias, normas ancla, tipos jurídicos y modelo de IA (
 requirements.txt       Dependencias de Python
 vigilancia.py          Agente (Fase 1: BOE)
 .github/workflows/vigilancia.yml   Ejecución diaria y manual (se sube a esa carpeta)
-web/                   Página web (Fase 2 en adelante)
+docs/index.html, docs/config.js   Página web (GitHub Pages sirve desde /docs)
+firestore.rules        Reglas de seguridad (se pegan en la consola de Firebase)
 ```
 
 ## Aviso
