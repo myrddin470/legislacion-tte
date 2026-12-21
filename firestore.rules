@@ -1,12 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Solo lectura, y solo para tu cuenta. Nadie escribe desde la web:
-    // el agente escribe con la cuenta de servicio, que no pasa por estas reglas.
+    // Lectura solo para tu cuenta. La web solo puede modificar los campos de "descartada";
+    // todo lo demás lo escribe el agente con la cuenta de servicio (que no pasa por estas reglas).
     match /{document=**} {
       allow read: if request.auth != null
                   && request.auth.uid == "AnJi2c0IcJTyhRwbuM8XKSrGcz13";
-      allow write: if false;
+    }
+    match /disposiciones/{id} {
+      allow update: if request.auth != null
+                    && request.auth.uid == "AnJi2c0IcJTyhRwbuM8XKSrGcz13"
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["descartada", "descartada_fecha"]);
     }
   }
 }
