@@ -45,6 +45,8 @@ ins{background:color-mix(in srgb,var(--baja) 18%,transparent);color:var(--baja);
 .cmp{border-left:3px solid var(--azul);padding-left:12px;margin:8px 0}
 .cmp p{margin:4px 0;font-size:14px}
 .hidden{display:none!important}
+.acc{margin-top:8px;text-align:right}
+button.btn.peli{color:var(--alta);border-color:var(--alta)}
 .pie{color:var(--mut);font-size:12px;text-align:center;padding:20px 16px 40px}
 </style>
 </head>
@@ -92,6 +94,7 @@ ins{background:color-mix(in srgb,var(--baja) 18%,transparent);color:var(--baja);
       <select id="f-tipo"><option value="">Todo tipo jurídico</option></select>
       <select id="f-vin"><option value="">Vinculante o no</option><option value="si">Vinculante</option><option value="no">NO vinculante</option></select>
       <input type="date" id="f-desde" title="Desde"><input type="date" id="f-hasta" title="Hasta">
+      <label class="meta" style="display:flex;align-items:center;gap:5px"><input type="checkbox" id="f-desc"> Ver descartadas</label>
       <button class="btn" id="csv">Exportar CSV</button>
     </div>
     <div id="n-hist" class="meta" style="margin-bottom:8px"></div>
@@ -112,7 +115,7 @@ ins{background:color-mix(in srgb,var(--baja) 18%,transparent);color:var(--baja);
 import { firebaseConfig } from "./config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, query, orderBy, limit, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, query, orderBy, limit, getDocs, doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 // Todo lo que viene de la base de datos (BOE, IA) se escapa antes de pintarse.
@@ -173,7 +176,7 @@ async function cargar() {
   }
 }
 
-function tarjeta(d) {
+function tarjeta(d, acciones) {
   const r = d.relevancia || "sin_analizar";
   return `<div class="card click" data-id="${esc(d.id)}" tabindex="0">
     <span class="badge b-${esc(r)}">Relevancia ${esc(REL[r] || r)}</span>
@@ -183,21 +186,23 @@ function tarjeta(d) {
     <div class="meta">${esc(d.departamento)} · ${esc(d.fuente)} · ${fmtFecha(d.fecha)} · ${esc(d.id)}</div>
     ${d.comparacion?.estado === "completa" ? '<span class="badge b-tipo">Comparada con lo anterior</span>' : d.comparacion?.estado === "pendiente" ? '<span class="badge b-media">Comparación pendiente</span>' : ""}
     ${d.analisis?.resumen ? `<p style="margin:8px 0 0">${esc(d.analisis.resumen)}</p>` : ""}
+    ${acciones ? `<div class="acc"><button class="btn ${d.descartada ? "" : "peli"}" data-acc="${d.descartada ? "restaurar" : "descartar"}" data-id="${esc(d.id)}">${d.descartada ? "Restaurar" : "Descartar del histórico"}</button></div>` : ""}
   </div>`;
 }
-function agrupar(arr) {
+function agrupar(arr, acciones) {
   let out = "", dia = "";
   for (const d of arr) {
     if (d.fecha !== dia) { dia = d.fecha; out += `<div class="dia">${fmtFecha(dia)}</div>`; }
-    out += tarjeta(d);
+    out += tarjeta(d, acciones);
   }
   return out || '<div class="vacio">Sin resultados.</div>';
 }
 
 function pintar() {
-  const nov = DATOS.filter(d => d.relevancia !== "ninguna").slice(0, 60);
+  const vis = DATOS.filter(d => !d.descartada);
+  const nov = vis.filter(d => d.relevancia !== "ninguna").slice(0, 60);
   $("#l-novedades").innerHTML = agrupar(nov);
-  const ana = DATOS.filter(d => d.comparacion?.estado === "completa" || d.comparacion?.estado === "pendiente" ||
+  const ana = vis.filter(d => d.comparacion?.estado === "completa" || d.comparacion?.estado === "pendiente" ||
     (d.analisis && ((d.analisis.normativa_modificada || []).length || d.analisis.adaptar_procedimientos_inspeccion)));
   $("#l-analisis").innerHTML = agrupar(ana);
   filtrarHistorico();
@@ -206,7 +211,9 @@ function pintar() {
 function filtrarHistorico() {
   const q = $("#q").value.trim().toLowerCase(), rel = $("#f-rel").value, tipo = $("#f-tipo").value,
         vin = $("#f-vin").value, desde = $("#f-desde").value, hasta = $("#f-hasta").value;
+  const soloDesc = $("#f-desc").checked;
   const res = DATOS.filter(d => {
+    if (!!d.descartada !== soloDesc) return false;
     if (rel && d.relevancia !== rel) return false;
     if (tipo && d.tipo !== tipo) return false;
     if (vin && (vin === "si") !== !!d.vinculante) return false;
@@ -219,11 +226,11 @@ function filtrarHistorico() {
     return true;
   });
   $("#n-hist").textContent = `${res.length} disposición(es)`;
-  $("#l-historico").innerHTML = agrupar(res.slice(0, 300));
+  $("#l-historico").innerHTML = agrupar(res.slice(0, 300), true);
   if (res.length > 300) $("#l-historico").insertAdjacentHTML("beforeend", '<div class="vacio">Mostrando las 300 más recientes: afina los filtros.</div>');
   filtrarHistorico.ultimo = res;
 }
-["q", "f-rel", "f-tipo", "f-vin", "f-desde", "f-hasta"].forEach(id => $("#" + id).addEventListener("input", filtrarHistorico));
+["q", "f-rel", "f-tipo", "f-vin", "f-desde", "f-hasta", "f-desc"].forEach(id => $("#" + id).addEventListener("input", filtrarHistorico));
 
 function detalle(d) {
   const a = d.analisis, r = d.relevancia || "sin_analizar";
@@ -232,6 +239,7 @@ function detalle(d) {
    <span class="badge ${d.vinculante ? "b-vin" : "b-nov"}">${d.vinculante ? "Vinculante" : "NO vinculante"}</span>
    <span class="badge b-${esc(r)}">Relevancia ${esc(REL[r] || r)}</span></p>
    ${d.nota ? `<p class="meta"><i>${esc(d.nota)}</i></p>` : ""}
+   <p><button class="btn ${d.descartada ? "" : "peli"}" data-acc="${d.descartada ? "restaurar" : "descartar"}" data-id="${esc(d.id)}">${d.descartada ? "Restaurar al histórico" : "Descartar del histórico"}</button></p>
    ${d.truncado ? '<p class="meta" style="color:var(--media)">⚠ Texto muy largo: la IA no analizó la parte central. Verifica en el texto oficial.</p>' : ""}
    <h4>1. Disposición</h4><p>${esc(d.departamento)} · ${esc(d.fuente)} (${esc(d.id)}) · ${fmtFecha(d.fecha)}</p>`;
   if (a) {
@@ -257,7 +265,21 @@ function detalle(d) {
   <p class="meta">Detectada por: ${esc((d.motivos || []).join("; "))}</p>`;
   return h;
 }
+async function marcar(id, descartar) {
+  const d = DATOS.find(x => x.id === id); if (!d) return;
+  if (descartar && !confirm("¿Descartar esta norma del histórico?\n\nDejará de aparecer, el agente no volverá a analizarla ni a incluirla en el correo. Podrás restaurarla en Histórico > «Ver descartadas».")) return;
+  try {
+    await updateDoc(doc(db, "disposiciones", id), descartar
+      ? { descartada: true, descartada_fecha: new Date().toISOString() }
+      : { descartada: false, descartada_fecha: "" });
+    d.descartada = descartar; $("#dlg").close(); pintar();
+  } catch (e) {
+    alert("No se pudo guardar el cambio (" + (e.code || e.message) + "). Comprueba que has publicado las nuevas reglas de Firestore.");
+  }
+}
 document.addEventListener("click", (e) => {
+  const bt = e.target.closest("button[data-acc]");
+  if (bt) { e.stopPropagation(); marcar(bt.dataset.id, bt.dataset.acc === "descartar"); return; }
   const c = e.target.closest(".card.click"); if (!c) return;
   const d = DATOS.find(x => x.id === c.dataset.id); if (!d) return;
   $("#dlg-cont").innerHTML = detalle(d); $("#dlg").showModal();
