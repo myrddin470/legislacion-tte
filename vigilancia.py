@@ -610,6 +610,15 @@ def generar(fecha, cfg, maximo, db=None):
         return [], [], (f"Se han revisado {len(todos)} publicaciones del BOE y ninguna está "
                         "relacionada con las materias de transporte vigiladas.")
 
+    if db is not None:  # las descartadas desde la web no se analizan ni se envían
+        antes = len(candidatos)
+        candidatos = [it for it in candidatos
+                      if not (leer_doc(db, "disposiciones", it["id"]) or {}).get("descartada")]
+        if len(candidatos) < antes:
+            print(f"Se omiten {antes - len(candidatos)} disposición(es) descartadas desde la web.")
+        if not candidatos:
+            return [], [], (f"Se han revisado {len(todos)} publicaciones del BOE; las relacionadas "
+                            "con transporte ya estaban descartadas.")
     analizados = candidatos[:maximo]
     for it in analizados:
         try:

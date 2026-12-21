@@ -315,6 +315,8 @@ def reintentar_pendientes(db, llm=None):
     for doc in docs:
         try:
             d = doc.to_dict()
+            if d.get("descartada"):
+                continue
             dias = (datetime.utcnow() - datetime.strptime(d.get("fecha", ""), "%Y-%m-%d")).days
             if dias > DIAS_REINTENTO:
                 doc.reference.update({"comparacion.estado": "no_confirmada",
