@@ -53,7 +53,8 @@ materias:
     - "cuantía de las sanciones"
   transporte_internacional:
     - "transporte internacional"
-    - "cabotaje"
+    - "cabotaje por carretera"
+    - "cabotaje en el transporte por carretera"
     - "desplazamiento de trabajadores"
     - "paquete de movilidad"
     - "1072/2009"
@@ -117,11 +118,8 @@ tipos_juridicos:
   - nombre: "Noticia"
     vinculante: false
 
-# Palabras que descartan falsos positivos (ajustar con el uso).
-exclusiones:
-  - "transporte ferroviario"
-  - "transporte aéreo"
-  - "transporte marítimo"
+# Palabras que descartan falsos positivos (se añaden aquí si el diagnóstico muestra ruido).
+exclusiones: []
 
 informe:
   hora_envio: "07:30"
@@ -135,3 +133,7 @@ ia:
   modelo: "gemini-3.5-flash-lite"
   modelo_respaldo: ""          # opcional: otro modelo si el principal está saturado (ver --probar-gemini)
   maximo_analisis_diario: 12   # tope para no agotar la cuota gratuita
+
+# Comparación con la redacción anterior (texto consolidado del BOE)
+comparador:
+  activo: true
