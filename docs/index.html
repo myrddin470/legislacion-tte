@@ -40,6 +40,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .dlg{padding:18px 20px;overflow:auto;max-height:90vh}
 .dlg h4{margin:16px 0 4px;color:var(--azul);font-size:14px}.dlg ul{margin:4px 0;padding-left:20px}
 .cerrar{float:right}
+del{background:color-mix(in srgb,var(--alta) 18%,transparent);color:var(--alta);text-decoration:line-through}
+ins{background:color-mix(in srgb,var(--baja) 18%,transparent);color:var(--baja);text-decoration:none}
+.cmp{border-left:3px solid var(--azul);padding-left:12px;margin:8px 0}
+.cmp p{margin:4px 0;font-size:14px}
 .hidden{display:none!important}
 .pie{color:var(--mut);font-size:12px;text-align:center;padding:20px 16px 40px}
 </style>
@@ -77,7 +81,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </section>
 
   <section id="m-analisis" class="hidden">
-    <div class="aviso">Disposiciones que modifican, derogan o sustituyen otras normas, o que exigen revisar procedimientos de inspección. La comparación automática con el texto anterior llegará en la Fase 3.</div>
+    <div class="aviso">Disposiciones que modifican, derogan o sustituyen otras normas, o que exigen revisar procedimientos de inspección. Las que tienen comparación muestran qué decía antes cada artículo y qué dice ahora; las pendientes esperan a que el BOE consolide el texto.</div>
     <div id="l-analisis"></div>
   </section>
 
@@ -121,6 +125,24 @@ const ORD = { alta: 0, media: 1, baja: 2, sin_analizar: 3, ninguna: 4 };
 
 let DATOS = [];
 
+function diffHtml(ops) {
+  return (ops || []).map(o => o.o === "-" ? `<del>${esc(o.t)}</del>` : o.o === "+" ? `<ins>${esc(o.t)}</ins>` : esc(o.t)).join(" ");
+}
+function comparacionHtml(c) {
+  if (!c) return "";
+  if (c.estado === "completa") {
+    const ex = c.explicacion;
+    return `<div class="cmp"><p><b>Comparación con la redacción anterior</b> <span class="meta">(texto consolidado oficial del BOE)</span></p>
+      ${ex?.resumen ? `<p><b>Qué ha cambiado:</b> ${esc(ex.resumen)}</p>` : ""}
+      ${(c.normas || []).map(n => `<p style="margin-top:10px"><b>${esc(n.titulo)}</b> <span class="meta">(${esc(n.id)})</span></p>` +
+        (n.bloques || []).map(b => `<p><b>${esc(b.titulo)}</b>${b.es_nuevo ? " <i>(artículo nuevo)</i>" : ""}${b.fecha_vigencia ? ` — vigente desde ${esc(b.fecha_vigencia)}` : ""}${b.recortado ? " <i>(texto recortado)</i>" : ""}<br>${diffHtml(b.diff)}</p>`).join("")).join("")}
+      ${c.bloques_omitidos ? `<p class="meta">Hay ${esc(c.bloques_omitidos)} artículo(s) más modificados no mostrados: consúltalos en el BOE.</p>` : ""}</div>`;
+  }
+  if (c.estado === "pendiente") return `<p class="meta" style="color:var(--media)">⏳ Comparación pendiente: ${esc(c.detalle)}</p>`;
+  if (c.estado === "no_confirmada") return `<p class="meta" style="color:var(--media)">${esc(c.detalle)}</p>`;
+  return "";
+}
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -159,6 +181,7 @@ function tarjeta(d) {
     <span class="badge ${d.vinculante ? "b-vin" : "b-nov"}">${d.vinculante ? "Vinculante" : "NO vinculante"}</span>
     <h3>${esc(d.titulo)}</h3>
     <div class="meta">${esc(d.departamento)} · ${esc(d.fuente)} · ${fmtFecha(d.fecha)} · ${esc(d.id)}</div>
+    ${d.comparacion?.estado === "completa" ? '<span class="badge b-tipo">Comparada con lo anterior</span>' : d.comparacion?.estado === "pendiente" ? '<span class="badge b-media">Comparación pendiente</span>' : ""}
     ${d.analisis?.resumen ? `<p style="margin:8px 0 0">${esc(d.analisis.resumen)}</p>` : ""}
   </div>`;
 }
@@ -174,7 +197,8 @@ function agrupar(arr) {
 function pintar() {
   const nov = DATOS.filter(d => d.relevancia !== "ninguna").slice(0, 60);
   $("#l-novedades").innerHTML = agrupar(nov);
-  const ana = DATOS.filter(d => d.analisis && ((d.analisis.normativa_modificada || []).length || d.analisis.adaptar_procedimientos_inspeccion));
+  const ana = DATOS.filter(d => d.comparacion?.estado === "completa" || d.comparacion?.estado === "pendiente" ||
+    (d.analisis && ((d.analisis.normativa_modificada || []).length || d.analisis.adaptar_procedimientos_inspeccion)));
   $("#l-analisis").innerHTML = agrupar(ana);
   filtrarHistorico();
 }
@@ -220,6 +244,7 @@ function detalle(d) {
     <h4>4. Normativa modificada</h4>`;
     const nm = a.normativa_modificada || [];
     h += nm.length ? `<ul>${nm.map(n => `<li><b>${esc(n.norma)}</b>${n.efecto ? ` (${esc(n.efecto)})` : ""}${n.articulo ? ` — ${esc(n.articulo)}` : ""}<br>Nueva redacción: ${esc(n.nueva_redaccion)}<br>Redacción anterior: ${esc(n.redaccion_anterior)}</li>`).join("")}</ul>` : "<p>No consta en el texto que modifique otras normas.</p>";
+    h += comparacionHtml(d.comparacion);
     h += `<h4>5. Valoración</h4><ul>
       <li><b>Relevancia:</b> ${esc(String(a.relevancia).toUpperCase())}</li>
       <li><b>Aplicación:</b> ${esc(a.aplicacion)}</li>
