@@ -76,6 +76,22 @@ materias:
     - "vehículos pesados"
     - "peso y dimensiones"
 
+# Combinaciones de palabras: la disposición es candidata si su título contiene TODAS las palabras de un grupo
+# (en cualquier orden y con variantes de plural). Cubre títulos como «transporte público discrecional de viajeros».
+combinaciones:
+  - ["transporte", "viajeros"]
+  - ["transporte", "mercancias"]
+  - ["transporte", "carretera"]
+  - ["servicio publico", "viajeros", "carretera"]
+  - ["conductores", "transporte"]
+
+# Órganos cuyas resoluciones suelen ser de transporte (aparecen en el título de las resoluciones).
+organos_transporte:
+  - "Dirección General de Transportes"
+  - "Dirección General de Transporte"
+  - "Dirección General de Movilidad"
+  - "Servicio Territorial de Movilidad y Transformación Digital"
+
 # Normas ancla: si una disposición modifica, cita o desarrolla alguna de estas,
 # sube su prioridad. LISTA INICIAL: debes revisarla y completarla tú.
 normas_ancla:
@@ -98,6 +114,7 @@ normas_ancla:
   - "Directiva 2006/126/CE (permisos de conducción)"
   - "Directiva 2008/68/CE (transporte terrestre de mercancías peligrosas)"
   - "Directiva (UE) 2022/738 (vehículos alquilados sin conductor)"
+  - "Reglamento (UE) n.º 181/2011 (derechos de los viajeros de autobús y autocar)"
 
 # Valor jurídico: el agente debe etiquetar cada elemento y NO tratarlos igual.
 tipos_juridicos:
@@ -130,7 +147,12 @@ tipos_juridicos:
     vinculante: false
 
 # Palabras que descartan falsos positivos (se añaden aquí si el diagnóstico muestra ruido).
-exclusiones: []
+exclusiones:
+  - "derecho compensatorio"
+  - "antidumping"
+  - "medida provisional de salvaguardia"
+  - "nomenclatura combinada"
+  - "levantamiento de actas"
 
 informe:
   hora_envio: "07:30"

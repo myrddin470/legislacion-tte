@@ -122,6 +122,8 @@ def bocyl(desde, hasta, conf):
         titulo = celda(fila, "titulo")
         seccion = celda(fila, "seccion")
         # Se omiten anuncios y nombramientos/oposiciones: no son normativa de transporte.
+        if _norm(titulo).startswith(("anuncio", "informacion publica", "notificacion")):
+            continue  # trámites y avisos, no normativa
         if not titulo or "anuncio" in _norm(seccion) or "autoridades y personal" in _norm(celda(fila, "subseccion")):
             continue
         url = _https(celda(fila, "url"))

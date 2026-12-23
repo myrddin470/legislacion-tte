@@ -157,6 +157,12 @@ def evaluar_item(item, cfg):
                 if materia in MATERIAS_DEBILES and not habla_de_transporte:
                     continue
                 motivos.append(f"{materia}: «{t}»")
+    for grupo in cfg.get("combinaciones", []) or []:
+        if all(contiene(texto, p) for p in grupo):
+            motivos.append("combinación: " + " + ".join(grupo))
+    for organo in cfg.get("organos_transporte", []) or []:
+        if contiene(texto, organo):
+            motivos.append(f"órgano: {organo}")
     for ancla in cfg.get("normas_ancla", []):
         for num in numeros_de_norma(ancla):
             if contiene(texto, num):
