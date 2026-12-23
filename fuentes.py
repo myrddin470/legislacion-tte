@@ -34,6 +34,11 @@ def _norm(t):
     return "".join(c for c in t if not unicodedata.combining(c)).strip()
 
 
+def _https(u):
+    """El CSV trae http://; la web solo admite enlaces https y bocyl.jcyl.es los sirve por https."""
+    return "https://" + u[len("http://"):] if u.lower().startswith("http://") else u
+
+
 def _id_seguro(t):
     return re.sub(r"[^A-Za-z0-9_.-]", "-", t)[:120].strip("-")
 
@@ -119,10 +124,10 @@ def bocyl(desde, hasta, conf):
         # Se omiten anuncios y nombramientos/oposiciones: no son normativa de transporte.
         if not titulo or "anuncio" in _norm(seccion) or "autoridades y personal" in _norm(celda(fila, "subseccion")):
             continue
-        url = celda(fila, "url")
-        pdf = celda(fila, "pdf")
+        url = _https(celda(fila, "url"))
+        pdf = _https(celda(fila, "pdf"))
         ident = celda(fila, "id")
-        m = re.search(r"BOCYL-D-\d{8}-\d+", url + " " + pdf + " " + ident)
+        m = re.search(r"BOCYL-D-\d{8}-\d+(?:-\d+)?", url + " " + pdf + " " + ident)
         if m:
             ident = m.group(0)
         elif not ident:
@@ -187,10 +192,10 @@ def doue(desde, hasta, conf):
         if celex in vistos:
             continue
         vistos.add(celex)
-        m = re.match(r"^3(\d{4})([A-Z])(\d+)(R?\(.+\))?$", celex)
+        m = re.match(r"^3(\d{4})([A-Z])(\d+)(.*)$", celex)
         tipo = None
         if m:
-            tipo = "Corrección de errores" if m.group(4) else TIPOS_CELEX.get(m.group(2))
+            tipo = "Corrección de errores" if m.group(4).strip() else TIPOS_CELEX.get(m.group(2))
         base = f"https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:{celex}"
         items.append({
             "id": _id_seguro("CELEX-" + celex),
@@ -203,9 +208,8 @@ def doue(desde, hasta, conf):
             "url_pdf": f"https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:{celex}",
             # Vías oficiales de Cellar (negociación de contenido). La web de EUR-Lex exige una comprobación
             # anti-robots y no se utiliza.
-            "urls_texto": [(f"https://publications.europa.eu/resource/celex/{celex}", "application/xhtml+xml"),
-                           (f"https://publications.europa.eu/resource/celex/{celex}", "text/html"),
-                           (f"https://publications.europa.eu/resource/celex/{celex}", "application/pdf")],
+            # Comprobado en el sondeo: solo esta variante devuelve el texto (las demás dan 404).
+            "urls_texto": [(f"https://publications.europa.eu/resource/celex/{celex}", "application/xhtml+xml")],
             "fuente": "DOUE",
             "fecha_iso": hasta.isoformat(),               # fecha de detección: el acto puede haberse adoptado antes
             "fecha_documento": f["date"]["value"][:10],
