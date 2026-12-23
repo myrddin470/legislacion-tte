@@ -13,7 +13,8 @@ Coste: **0 €** (GitHub público + Firebase Spark + Gemini gratuito + Gmail).
 - [~] Fase 1 (pendiente de primera ejecución real): conector BOE + filtro + clasificación jurídica + informe por correo
 - [~] Fase 2 (pendiente de publicar): Firestore + web (Novedades, Análisis básico e Histórico)
 - [~] Fase 3 (pendiente de primera ejecución real): comparador con el texto consolidado del BOE
-- [ ] Fase 4: DOUE, BOCYL, Ministerio, DGT, Comisión Europea
+- [~] Fase 4a (pendiente de primera ejecución real): BOCYL y DOUE
+- [ ] Fase 4b: DGT, Ministerio de Transportes, Comisión Europea
 - [ ] Fase 5: chat "Consultar al agente"
 - [ ] Fase 6: pruebas y ajuste fino
 - [ ] Extras: alertas Telegram, calendario de entradas en vigor, resúmenes semanal/mensual
@@ -62,6 +63,7 @@ En *Settings > Secrets and variables > Actions > New repository secret* crea:
 config.yaml            Materias, normas ancla, tipos jurídicos y modelo de IA (editable)
 requirements.txt       Dependencias de Python
 vigilancia.py          Agente (BOE, análisis con IA, correo, Firestore)
+fuentes.py             Conectores BOCYL (CSV) y DOUE (SPARQL)
 comparador.py          Comparación con la redacción anterior (BOE consolidado)
 .github/workflows/vigilancia.yml   Ejecución diaria y manual (se sube a esa carpeta)
 docs/index.html, docs/config.js   Página web (GitHub Pages sirve desde /docs)

@@ -5,11 +5,12 @@ ambito_autonomico: "Castilla y León"
 
 fuentes:
   boe:        {activa: true,  nivel: "estatal"}
-  doue:       {activa: true,  nivel: "europeo"}
-  bocyl:      {activa: true,  nivel: "autonomico"}
-  dgt:        {activa: true,  nivel: "estatal"}
-  ministerio_transportes: {activa: true, nivel: "estatal"}
-  comision_europea:       {activa: true, nivel: "europeo"}
+  doue:       {activa: true,  nivel: "europeo", ventana_dias: 45}   # fecha del acto; se evitan repetidos
+  bocyl:      {activa: true,  nivel: "autonomico", ventana_dias: 3}
+  # Pendientes de implementar (se activarán cuando estén hechas):
+  dgt:        {activa: false, nivel: "estatal"}
+  ministerio_transportes: {activa: false, nivel: "estatal"}
+  comision_europea:       {activa: false, nivel: "europeo"}
 
 # Materias que pediste vigilar, con palabras clave para el primer filtro.
 materias:
@@ -105,6 +106,9 @@ tipos_juridicos:
   - nombre: "Directiva UE"
     vinculante: true
     nota: "Requiere transposición; no obliga directamente a particulares hasta entonces"
+  - nombre: "Decisión UE"
+    vinculante: true
+    nota: "Obligatoria solo para sus destinatarios (si los designa); comprobar quién lo es"
   - nombre: "Norma autonómica (CyL)"
     vinculante: true
   - nombre: "Resolución administrativa"
