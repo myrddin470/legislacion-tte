@@ -26,6 +26,7 @@ on:
           - probar-correo
           - informe-sin-correo
           - diagnostico
+          - sondeo-fuentes
 
 permissions:
   contents: read
@@ -60,6 +61,7 @@ jobs:
           if [ "$FORZAR" = "true" ]; then ARGS="$ARGS --forzar"; fi
           if ! [[ "$DIAS" =~ ^[0-9]+$ ]]; then DIAS=30; fi
           case "$ACCION" in
+            sondeo-fuentes) python vigilancia.py --sondeo ;;
             diagnostico) python vigilancia.py --diagnostico "$DIAS" ;;
             probar-gemini) python vigilancia.py --probar-gemini ;;
             probar-correo) python vigilancia.py --probar-correo ;;
