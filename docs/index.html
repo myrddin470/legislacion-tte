@@ -91,6 +91,7 @@ button.btn.peli{color:var(--alta);border-color:var(--alta)}
     <div class="filtros">
       <input type="search" id="q" placeholder="Buscar en título, resumen y organismo…">
       <select id="f-rel"><option value="">Toda relevancia</option><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja</option><option value="ninguna">Ninguna</option><option value="sin_analizar">Sin analizar</option></select>
+      <select id="f-fuente"><option value="">Todas las fuentes</option><option>BOE</option><option>BOCYL</option><option>DOUE</option></select>
       <select id="f-tipo"><option value="">Todo tipo jurídico</option></select>
       <select id="f-vin"><option value="">Vinculante o no</option><option value="si">Vinculante</option><option value="no">NO vinculante</option></select>
       <input type="date" id="f-desde" title="Desde"><input type="date" id="f-hasta" title="Hasta">
@@ -216,6 +217,7 @@ function filtrarHistorico() {
     if (!!d.descartada !== soloDesc) return false;
     if (rel && d.relevancia !== rel) return false;
     if (tipo && d.tipo !== tipo) return false;
+    if ($("#f-fuente").value && (d.fuente || "BOE") !== $("#f-fuente").value) return false;
     if (vin && (vin === "si") !== !!d.vinculante) return false;
     if (desde && d.fecha < desde) return false;
     if (hasta && d.fecha > hasta) return false;
@@ -230,7 +232,7 @@ function filtrarHistorico() {
   if (res.length > 300) $("#l-historico").insertAdjacentHTML("beforeend", '<div class="vacio">Mostrando las 300 más recientes: afina los filtros.</div>');
   filtrarHistorico.ultimo = res;
 }
-["q", "f-rel", "f-tipo", "f-vin", "f-desde", "f-hasta", "f-desc"].forEach(id => $("#" + id).addEventListener("input", filtrarHistorico));
+["q", "f-rel", "f-fuente", "f-tipo", "f-vin", "f-desde", "f-hasta", "f-desc"].forEach(id => $("#" + id).addEventListener("input", filtrarHistorico));
 
 function detalle(d) {
   const a = d.analisis, r = d.relevancia || "sin_analizar";
@@ -241,7 +243,7 @@ function detalle(d) {
    ${d.nota ? `<p class="meta"><i>${esc(d.nota)}</i></p>` : ""}
    <p><button class="btn ${d.descartada ? "" : "peli"}" data-acc="${d.descartada ? "restaurar" : "descartar"}" data-id="${esc(d.id)}">${d.descartada ? "Restaurar al histórico" : "Descartar del histórico"}</button></p>
    ${d.truncado ? '<p class="meta" style="color:var(--media)">⚠ Texto muy largo: la IA no analizó la parte central. Verifica en el texto oficial.</p>' : ""}
-   <h4>1. Disposición</h4><p>${esc(d.departamento)} · ${esc(d.fuente)} (${esc(d.id)}) · ${fmtFecha(d.fecha)}</p>`;
+   <h4>1. Disposición</h4><p>${esc(d.departamento)} · ${esc(d.fuente)} (${esc(d.id)}) · ${fmtFecha(d.fecha)}${d.fecha_documento ? ` · acto adoptado el ${fmtFecha(d.fecha_documento)}` : ""}</p>`;
   if (a) {
     h += `<h4>2. Resumen</h4><p>${esc(a.resumen)}</p>
     <h4>3. Repercusión profesional</h4><ul>
@@ -261,7 +263,7 @@ function detalle(d) {
   } else {
     h += `<p class="err">No se pudo analizar con IA${d.error ? ` (${esc(d.error)})` : ""}. Revisa el texto oficial.</p>`;
   }
-  h += `<h4>6. Documentación oficial</h4><p><a href="${safeUrl(d.url_html)}" target="_blank" rel="noopener noreferrer">Texto en el BOE</a>${d.url_pdf ? ` · <a href="${safeUrl(d.url_pdf)}" target="_blank" rel="noopener noreferrer">PDF oficial</a>` : ""}</p>
+  h += `<h4>6. Documentación oficial</h4><p><a href="${safeUrl(d.url_html)}" target="_blank" rel="noopener noreferrer">Texto oficial (${esc(d.fuente || "BOE")})</a>${d.url_pdf ? ` · <a href="${safeUrl(d.url_pdf)}" target="_blank" rel="noopener noreferrer">PDF oficial</a>` : ""}</p>
   <p class="meta">Detectada por: ${esc((d.motivos || []).join("; "))}</p>`;
   return h;
 }
