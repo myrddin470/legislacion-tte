@@ -6,3 +6,4 @@ pyyaml
 firebase-admin
 google-genai
 jinja2
+pypdf
