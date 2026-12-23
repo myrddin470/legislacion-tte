@@ -215,13 +215,15 @@ def clasificar(titulo, cfg, fuente="BOE", tipo_forzado=None):
 # ----------------------------------------------------------------------------
 # 4. Descarga del texto
 # ----------------------------------------------------------------------------
-def descargar_texto(url, inicio=28000, final=12000):
+def descargar_texto(url, inicio=28000, final=12000, accept=None):
     r = requests.get(url, headers={**CABECERAS, "Accept-Language": "es,spa;q=0.9",
-                                   "Accept": "text/html,application/xhtml+xml,application/pdf;q=0.8,*/*;q=0.5"}, timeout=60)
+                                   "Accept": accept or "text/html,application/xhtml+xml,application/pdf;q=0.8,*/*;q=0.5"}, timeout=60)
     if r.status_code == 202:
         raise RuntimeError("La web devolvió una verificación anti-robots (HTTP 202)")
     r.raise_for_status()
     tipo_c = (r.headers.get("content-type") or "").lower()
+    if "rdf" in tipo_c:
+        raise RuntimeError("La fuente devolvió metadatos (RDF) y no el texto del documento")
     if "pdf" in tipo_c or url.lower().split("?")[0].endswith(".pdf"):
         from pypdf import PdfReader
         import io
@@ -245,6 +247,8 @@ def obtener_texto(it):
     ultimo = None
     for u in it.get("urls_texto") or [it["url_html"]]:
         try:
+            if isinstance(u, (tuple, list)):
+                return descargar_texto(u[0], accept=u[1])
             return descargar_texto(u)
         except Exception as e:
             ultimo = e
@@ -661,6 +665,9 @@ def recoger_items(fecha, cfg, db):
             its = getattr(fuentes, nombre.lower())(desde, dia, c)
             items += its
             cuenta[nombre] = len(its)
+            ultima = getattr(fuentes, "ULTIMA_FECHA_BOCYL", None) if nombre == "BOCYL" else None
+            if ultima is not None and ultima < dia - timedelta(days=7):
+                avisos.append(f"BOCYL (el CSV de datos abiertos solo llega hasta el {ultima:%d/%m/%Y}: no está al día)")
         except Exception as e:
             avisos.append(f"{nombre} ({type(e).__name__}: {str(e)[:120]})")
             print(f"[aviso] No se pudo consultar {nombre}: {type(e).__name__}: {e}", file=sys.stderr)

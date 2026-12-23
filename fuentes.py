@@ -24,6 +24,7 @@ CABECERAS = {
     "User-Agent": "legislacion-tte/1.0 (vigilancia normativa personal)",
     "Accept-Language": "es,spa;q=0.9",
 }
+ULTIMA_FECHA_BOCYL = None  # fecha más reciente que trae el CSV (para avisar si no está al día)
 CSV_BOCYL = "https://datosabiertos.jcyl.es/web/jcyl/risp/es/sector-publico/bocyl/1284948181134.csv"
 SPARQL_URL = "https://publications.europa.eu/webapi/rdf/sparql"
 
@@ -69,6 +70,7 @@ def detectar_columnas(cabecera):
         "url": buscar("html", "enlace", "url", "link", "pdf"),
         "pdf": buscar("pdf"),
         "seccion": buscar("seccion", "apartado", "categoria"),
+        "subseccion": buscar("subseccion"),
         "organismo": buscar("organismo", "consejeria", "departamento", "emisor", "entidad"),
         "id": buscar("identificador", "codigo", "id"),
     }
@@ -81,14 +83,14 @@ def descargar_csv_bocyl(url=CSV_BOCYL):
         texto = r.content.decode("utf-8-sig")
     except UnicodeDecodeError:
         texto = r.content.decode("latin-1")
-    try:
-        dialecto = csv.Sniffer().sniff(texto[:5000], delimiters=";,\t|")
-    except csv.Error:
-        dialecto = csv.excel
-        dialecto.delimiter = ";"
-    filas = csv.reader(io.StringIO(texto), dialecto)
+    primera = texto.split("\n", 1)[0]
+    delim = max("#;\t|,", key=primera.count)  # el CSV del BOCYL separa con '#'
+    if delim == "#":  # sin comillas: los títulos pueden contener comillas sueltas
+        filas = csv.reader(io.StringIO(texto), delimiter="#", quoting=csv.QUOTE_NONE)
+    else:
+        filas = csv.reader(io.StringIO(texto), delimiter=delim)
     cabecera = next(filas, [])
-    return cabecera, filas, dialecto.delimiter
+    return cabecera, filas, delim
 
 
 def bocyl(desde, hasta, conf):
@@ -98,6 +100,8 @@ def bocyl(desde, hasta, conf):
     if col["titulo"] is None or col["fecha"] is None:
         raise ValueError("No se reconocen las columnas del CSV del BOCYL. Columnas encontradas: "
                          + " | ".join(cabecera))
+    global ULTIMA_FECHA_BOCYL
+    ULTIMA_FECHA_BOCYL = None
     items = []
 
     def celda(fila, clave):
@@ -106,11 +110,14 @@ def bocyl(desde, hasta, conf):
 
     for fila in filas:
         f = parsear_fecha(celda(fila, "fecha"))
+        if f is not None and (ULTIMA_FECHA_BOCYL is None or f > ULTIMA_FECHA_BOCYL):
+            ULTIMA_FECHA_BOCYL = f
         if f is None or not (desde <= f <= hasta):
             continue
         titulo = celda(fila, "titulo")
         seccion = celda(fila, "seccion")
-        if not titulo or "anuncio" in _norm(seccion):
+        # Se omiten anuncios y nombramientos/oposiciones: no son normativa de transporte.
+        if not titulo or "anuncio" in _norm(seccion) or "autoridades y personal" in _norm(celda(fila, "subseccion")):
             continue
         url = celda(fila, "url")
         pdf = celda(fila, "pdf")
@@ -180,7 +187,7 @@ def doue(desde, hasta, conf):
         if celex in vistos:
             continue
         vistos.add(celex)
-        m = re.match(r"^3(\d{4})([A-Z])(\d+)(R?\(\d+\))?$", celex)
+        m = re.match(r"^3(\d{4})([A-Z])(\d+)(R?\(.+\))?$", celex)
         tipo = None
         if m:
             tipo = "Corrección de errores" if m.group(4) else TIPOS_CELEX.get(m.group(2))
@@ -194,8 +201,11 @@ def doue(desde, hasta, conf):
             "epigrafe": "",
             "url_html": base,
             "url_pdf": f"https://eur-lex.europa.eu/legal-content/ES/TXT/PDF/?uri=CELEX:{celex}",
-            "urls_texto": [f"https://eur-lex.europa.eu/legal-content/ES/TXT/HTML/?uri=CELEX:{celex}",
-                           f"https://publications.europa.eu/resource/celex/{celex}"],
+            # Vías oficiales de Cellar (negociación de contenido). La web de EUR-Lex exige una comprobación
+            # anti-robots y no se utiliza.
+            "urls_texto": [(f"https://publications.europa.eu/resource/celex/{celex}", "application/xhtml+xml"),
+                           (f"https://publications.europa.eu/resource/celex/{celex}", "text/html"),
+                           (f"https://publications.europa.eu/resource/celex/{celex}", "application/pdf")],
             "fuente": "DOUE",
             "fecha_iso": hasta.isoformat(),               # fecha de detección: el acto puede haberse adoptado antes
             "fecha_documento": f["date"]["value"][:10],
@@ -226,9 +236,10 @@ def sondeo(cfg):
             if fechas:
                 print("Fecha más antigua:", min(fechas), "| más reciente:", max(fechas))
         its = bocyl(hoy - timedelta(days=30), hoy, cfg.get("fuentes", {}).get("bocyl") or {})
-        print(f"Disposiciones de los últimos 30 días: {len(its)}")
-        for it in its[:5]:
-            print("  -", it["fecha_iso"], it["titulo"][:140], "|", it["url_html"])
+        print("Fecha más reciente del CSV:", ULTIMA_FECHA_BOCYL)
+        print(f"Disposiciones de los últimos 30 días (sin anuncios ni personal): {len(its)}")
+        for it in its[:6]:
+            print("  -", it["fecha_iso"], it["id"], "|", it["titulo"][:140], "|", it["url_html"])
     except Exception as e:
         print(f"✘ BOCYL falló: {type(e).__name__}: {e}")
     print("\n===== SONDEO DOUE =====")
@@ -238,12 +249,12 @@ def sondeo(cfg):
         for it in its[:8]:
             print("  -", it["fecha_documento"], it["id"], it.get("tipo_forzado"), "|", it["titulo"][:140])
         if its:
-            print("Descarga de texto de prueba:")
-            for u in its[0]["urls_texto"]:
+            print("Descarga de texto de prueba (vías oficiales de Cellar):")
+            for u, accept in its[0]["urls_texto"]:
                 try:
-                    r = requests.get(u, headers=CABECERAS, timeout=60)
-                    print(f"  {u} -> HTTP {r.status_code}, {len(r.text)} caracteres, {r.headers.get('content-type')}")
+                    r = requests.get(u, headers={**CABECERAS, "Accept": accept}, timeout=60)
+                    print(f"  Accept={accept} -> HTTP {r.status_code}, {len(r.content)} bytes, {r.headers.get('content-type')}")
                 except Exception as e:
-                    print(f"  {u} -> {type(e).__name__}: {e}")
+                    print(f"  Accept={accept} -> {type(e).__name__}: {e}")
     except Exception as e:
         print(f"✘ DOUE falló: {type(e).__name__}: {e}")
