@@ -222,7 +222,7 @@ def doue(desde, hasta, conf):
 # ----------------------------------------------------------------------------
 # Sondeo: muestra la estructura real de cada fuente (para ajustar el código con datos reales)
 # ----------------------------------------------------------------------------
-def sondeo(cfg):
+def sondeo(cfg, evaluar=None, sospechoso=None):
     hoy = date.today()
     print("===== SONDEO BOCYL =====")
     try:
@@ -242,16 +242,23 @@ def sondeo(cfg):
         its = bocyl(hoy - timedelta(days=30), hoy, cfg.get("fuentes", {}).get("bocyl") or {})
         print("Fecha más reciente del CSV:", ULTIMA_FECHA_BOCYL)
         print(f"Disposiciones de los últimos 30 días (sin anuncios ni personal): {len(its)}")
-        for it in its[:6]:
-            print("  -", it["fecha_iso"], it["id"], "|", it["titulo"][:140], "|", it["url_html"])
+        if evaluar:
+            cand = [i for i in its if evaluar(i)]
+            sosp = [i for i in its if not evaluar(i) and sospechoso and sospechoso(i)]
+            print(f"  Candidatas según el filtro: {len(cand)} | descartadas con palabras sospechosas: {len(sosp)}")
+            for i in cand[:15]:
+                print("  [CANDIDATA]", i["fecha_iso"], i["id"], "|", i["titulo"][:260])
+            for i in sosp[:15]:
+                print("  [descartada, revisar]", i["fecha_iso"], i["id"], "|", i["titulo"][:260])
     except Exception as e:
         print(f"✘ BOCYL falló: {type(e).__name__}: {e}")
     print("\n===== SONDEO DOUE =====")
     try:
         its = doue(hoy - timedelta(days=30), hoy, cfg.get("fuentes", {}).get("doue") or {})
         print(f"Actos de los últimos 30 días con palabras de transporte: {len(its)}")
-        for it in its[:8]:
-            print("  -", it["fecha_documento"], it["id"], it.get("tipo_forzado"), "|", it["titulo"][:140])
+        for it in its[:30]:
+            marca = ("[CANDIDATA]" if evaluar(it) else "[descartada]") if evaluar else "-"
+            print(" ", marca, it["fecha_documento"], it["id"], it.get("tipo_forzado"), "|", it["titulo"][:300])
         if its:
             print("Descarga de texto de prueba (vías oficiales de Cellar):")
             for u, accept in its[0]["urls_texto"]:

@@ -91,6 +91,13 @@ normas_ancla:
   - "Reglamento (UE) 2020/1054 (Paquete de Movilidad)"
   - "Reglamento (UE) 2020/1055 (Paquete de Movilidad)"
   - "Directiva (UE) 2020/1057"
+  # Añadidas tras el primer informe real (revísalas: quita las que no te interesen):
+  - "Directiva 1999/62/CE (euroviñeta: tasas por uso de infraestructuras por vehículos pesados)"
+  - "Directiva 96/53/CE (pesos y dimensiones máximos)"
+  - "Directiva 2006/22/CE (controles de tiempos de conducción y descanso)"
+  - "Directiva 2006/126/CE (permisos de conducción)"
+  - "Directiva 2008/68/CE (transporte terrestre de mercancías peligrosas)"
+  - "Directiva (UE) 2022/738 (vehículos alquilados sin conductor)"
 
 # Valor jurídico: el agente debe etiquetar cada elemento y NO tratarlos igual.
 tipos_juridicos:
